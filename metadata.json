@@ -1,0 +1,6 @@
+{
+  "name": "Assist Auto",
+  "description": "Smart AI assistant for WhatsApp Messenger and WhatsApp Business notification auto-replies powered by Gemini AI and Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

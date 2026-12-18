@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Assist Auto</string>
+    <string name="app_tagline">Your Smart AI Assistant</string>
+    <string name="notification_listener_label">Assist Auto Notification Monitor</string>
+</resources>

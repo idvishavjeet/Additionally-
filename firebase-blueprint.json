@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user account, saved smart condition, and global automation preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "admin": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "masterAutoReplyEnabled": { "type": "boolean" },
+        "aiConsentAccepted": { "type": "boolean" },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT"] },
+        "smartCondition": { "type": "string" },
+        "dailyRequestsUsed": { "type": "integer" },
+        "monthlyRequestsUsed": { "type": "integer" },
+        "suspended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "admin", "role", "masterAutoReplyEnabled", "aiConsentAccepted", "themeMode", "dailyRequestsUsed", "monthlyRequestsUsed", "suspended"]
+    },
+    "WhatsAppAppConfigDoc": {
+      "title": "WhatsApp Package Config",
+      "description": "Independent instant automation configuration for com.whatsapp and com.whatsapp.w4b.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string", "enum": ["com.whatsapp", "com.whatsapp.w4b"] },
+        "applicationType": { "type": "string", "enum": ["WHATSAPP_MESSENGER", "WHATSAPP_BUSINESS"] },
+        "selected": { "type": "boolean" },
+        "monitoringEnabled": { "type": "boolean" },
+        "autoReplyEnabled": { "type": "boolean" },
+        "autoReplyMessage": { "type": "string" },
+        "useGeminiAi": { "type": "boolean" },
+        "defaultPersonality": { "type": "string" },
+        "customInstructions": { "type": "string" },
+        "smartCondition": { "type": "string" },
+        "defaultLanguage": { "type": "string" },
+        "defaultReplyLength": { "type": "string" },
+        "groupReplyEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "packageName", "applicationType", "autoReplyEnabled", "defaultPersonality", "defaultLanguage", "defaultReplyLength", "groupReplyEnabled"]
+    },
+    "ReplyLogDoc": {
+      "title": "Reply Event Log",
+      "description": "Per-user reply attempt log for WhatsApp Messenger & WhatsApp Business.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "userId": { "type": "string" },
+        "applicationType": { "type": "string" },
+        "sourcePackage": { "type": "string" },
+        "senderDisplayName": { "type": "string" },
+        "senderPhoneNumber": { "type": "string" },
+        "senderIdentifier": { "type": "string" },
+        "incomingPreview": { "type": "string" },
+        "responsePreview": { "type": "string" },
+        "bubbleCount": { "type": "integer" },
+        "conditionResult": { "type": "string" },
+        "attemptStatus": { "type": "string", "enum": ["SENT", "FAILED", "PENDING"] },
+        "failureReason": { "type": "string" },
+        "processedAtMillis": { "type": "integer" },
+        "isSimulation": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "applicationType", "sourcePackage", "senderDisplayName", "attemptStatus", "processedAtMillis"]
+    },
+    "AppSettingsDoc": {
+      "title": "Global App Settings",
+      "description": "Admin-controlled Gemini AI availability flag controlling managed AI vs personal API routing.",
+      "type": "object",
+      "properties": {
+        "geminiEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["geminiEnabled"]
+    },
+    "GlobalAdminConfig": {
+      "title": "Global Admin Config",
+      "description": "Admin-controlled AI feature flags, model selection, quota limits, and announcements.",
+      "type": "object",
+      "properties": {
+        "geminiEnabled": { "type": "boolean" },
+        "globalAutomationEnabled": { "type": "boolean" },
+        "messengerFeatureEnabled": { "type": "boolean" },
+        "businessFeatureEnabled": { "type": "boolean" },
+        "globalGroupPolicyEnabled": { "type": "boolean" },
+        "emergencyPause": { "type": "boolean" },
+        "geminiProvider": { "type": "string" },
+        "activeModel": { "type": "string" },
+        "dailyQuotaPerUser": { "type": "integer" },
+        "monthlyQuotaPerUser": { "type": "integer" },
+        "rateLimitPerMinute": { "type": "integer" },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string" },
+        "latestVersionCode": { "type": "integer" },
+        "latestVersionName": { "type": "string" },
+        "minSupportedVersionCode": { "type": "integer" },
+        "mandatoryUpdate": { "type": "boolean" },
+        "changelog": { "type": "string" },
+        "announcementTitle": { "type": "string" },
+        "announcementBody": { "type": "string" },
+        "announcementActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["globalAutomationEnabled", "activeModel", "dailyQuotaPerUser", "monthlyQuotaPerUser", "maintenanceMode"]
+    },
+    "AdminAuditLogDoc": {
+      "title": "Admin Audit Log",
+      "description": "Immutable administrative audit trail.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "action", "target"]
+    },
+    "AppErrorLogDoc": {
+      "title": "Sanitized Error Diagnostic Log",
+      "description": "Admin-visible sanitized diagnostic log for App Check, Gemini AI, Firestore, and notification replies.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "severity": { "type": "string" },
+        "message": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "severity", "message", "createdAtMillis"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profile document." },
+    "/users/{userId}/appConfigs/{configId}": { "schema": { "$ref": "#/entities/WhatsAppAppConfigDoc" }, "description": "Per-app WhatsApp settings." },
+    "/users/{userId}/replyLogs/{logId}": { "schema": { "$ref": "#/entities/ReplyLogDoc" }, "description": "Reply event logs." },
+    "/appConfig/global": { "schema": { "$ref": "#/entities/GlobalAdminConfig" }, "description": "Global feature controls." },
+    "/appSettings/{settingId}": { "schema": { "$ref": "#/entities/AppSettingsDoc" }, "description": "Admin Gemini availability toggle." },
+    "/admins/{uid}": { "schema": { "type": "object" }, "description": "Secondary admin registry." },
+    "/adminAuditLogs/{logId}": { "schema": { "$ref": "#/entities/AdminAuditLogDoc" }, "description": "Admin audit trail." },
+    "/adminErrorLogs/{logId}": { "schema": { "$ref": "#/entities/AppErrorLogDoc" }, "description": "Sanitized error diagnostics." }
+  }
+}

@@ -1,0 +1,266 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Strict verified admin authorization via Firestore users/{uid}.admin boolean == true
+    // or server-minted Auth custom claim admin == true. Zero hardcoded email bypasses.
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admin == true
+        )
+      );
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidPackage(pkg) {
+      return pkg == 'com.whatsapp' || pkg == 'com.whatsapp.w4b';
+    }
+
+    function isValidAppType(appType) {
+      return appType == 'WHATSAPP_MESSENGER' || appType == 'WHATSAPP_BUSINESS';
+    }
+
+    function isValidUserCreate(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'role', 'masterAutoReplyEnabled',
+          'aiConsentAccepted', 'themeMode', 'dailyRequestsUsed',
+          'monthlyRequestsUsed', 'suspended', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && isNonEmptyString(data.displayName, 100)
+        && isOptionalString(data, 'email', 150)
+        && isOptionalString(data, 'photoUrl', 500)
+        && isOptionalString(data, 'smartCondition', 500)
+        && (!('admin' in data) || data.admin == false)
+        && data.role == 'user'
+        && data.masterAutoReplyEnabled is bool
+        && data.aiConsentAccepted is bool
+        && data.themeMode in ['DARK', 'LIGHT']
+        && data.dailyRequestsUsed is int && data.dailyRequestsUsed >= 0
+        && data.monthlyRequestsUsed is int && data.monthlyRequestsUsed >= 0
+        && data.suspended == false
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserOwnerUpdate(data, existing) {
+      return data.userId == existing.userId
+        && data.role == existing.role
+        && (
+          (!('admin' in existing) && (!('admin' in data) || data.admin == false)) ||
+          ('admin' in existing && data.admin == existing.admin)
+        )
+        && data.suspended == existing.suspended
+        && isNonEmptyString(data.displayName, 100)
+        && isOptionalString(data, 'smartCondition', 500)
+        && data.masterAutoReplyEnabled is bool
+        && data.aiConsentAccepted is bool
+        && data.themeMode in ['DARK', 'LIGHT']
+        && data.dailyRequestsUsed is int && data.dailyRequestsUsed >= 0
+        && data.monthlyRequestsUsed is int && data.monthlyRequestsUsed >= 0
+        && (!('createdAt' in existing) || data.createdAt == existing.createdAt)
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserAdminUpdate(data, existing) {
+      return data.userId == existing.userId
+        && isOptionalBool(data, 'admin')
+        && data.role in ['user', 'admin']
+        && (!('admin' in data) || (data.admin == true && data.role == 'admin') || (data.admin == false && data.role == 'user'))
+        && data.suspended is bool
+        && (!('createdAt' in existing) || data.createdAt == existing.createdAt)
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppConfig(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'packageName', 'applicationType', 'autoReplyEnabled',
+          'defaultPersonality', 'defaultLanguage', 'defaultReplyLength',
+          'groupReplyEnabled', 'updatedAt'
+        ])
+        && data.userId == userId
+        && isValidPackage(data.packageName)
+        && isValidAppType(data.applicationType)
+        && isOptionalBool(data, 'selected')
+        && isOptionalBool(data, 'monitoringEnabled')
+        && data.autoReplyEnabled is bool
+        && isOptionalString(data, 'autoReplyMessage', 500)
+        && isOptionalBool(data, 'useGeminiAi')
+        && isNonEmptyString(data.defaultPersonality, 40)
+        && isOptionalString(data, 'customInstructions', 500)
+        && isOptionalString(data, 'smartCondition', 500)
+        && isNonEmptyString(data.defaultLanguage, 40)
+        && isNonEmptyString(data.defaultReplyLength, 20)
+        && data.groupReplyEnabled is bool
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReplyLog(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'applicationType', 'sourcePackage', 'senderDisplayName',
+          'conditionResult', 'attemptStatus', 'processedAtMillis', 'createdAt'
+        ])
+        && data.userId == userId
+        && isOptionalString(data, 'eventId', 120)
+        && isValidPackage(data.sourcePackage)
+        && isValidAppType(data.applicationType)
+        && isNonEmptyString(data.senderDisplayName, 120)
+        && isOptionalString(data, 'senderPhoneNumber', 40)
+        && isOptionalString(data, 'senderIdentifier', 200)
+        && isOptionalString(data, 'incomingPreview', 240)
+        && isOptionalString(data, 'responsePreview', 500)
+        && (!('bubbleCount' in data) || (data.bubbleCount is int && data.bubbleCount >= 0 && data.bubbleCount <= 2))
+        && isNonEmptyString(data.conditionResult, 160)
+        && data.attemptStatus in ['SENT', 'FAILED', 'PENDING']
+        && isOptionalString(data, 'failureReason', 240)
+        && data.processedAtMillis is int && data.processedAtMillis >= 0
+        && isOptionalBool(data, 'isSimulation')
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidGlobalConfig(data) {
+      return data.keys().hasAll([
+          'globalAutomationEnabled', 'messengerFeatureEnabled', 'businessFeatureEnabled',
+          'globalGroupPolicyEnabled', 'emergencyPause', 'geminiProvider', 'activeModel',
+          'dailyQuotaPerUser', 'monthlyQuotaPerUser', 'rateLimitPerMinute',
+          'maintenanceMode', 'updatedAt'
+        ])
+        && isOptionalBool(data, 'geminiEnabled')
+        && data.globalAutomationEnabled is bool
+        && data.messengerFeatureEnabled is bool
+        && data.businessFeatureEnabled is bool
+        && data.globalGroupPolicyEnabled is bool
+        && data.emergencyPause is bool
+        && isNonEmptyString(data.geminiProvider, 60)
+        && isNonEmptyString(data.activeModel, 60)
+        && data.dailyQuotaPerUser is int && dailyRequestsPerMinuteValid(data)
+        && data.monthlyQuotaPerUser is int && data.monthlyQuotaPerUser >= 0
+        && data.maintenanceMode is bool
+        && isOptionalString(data, 'maintenanceMessage', 300)
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll(['geminiEnabled', 'updatedAt'])
+        && data.geminiEnabled is bool
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function dailyRequestsPerMinuteValid(data) {
+      return data.dailyQuotaPerUser >= 0
+        && data.rateLimitPerMinute is int
+        && data.rateLimitPerMinute >= 1;
+    }
+
+    function isValidAdminDoc(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.uid == uid
+        && isNonEmptyString(data.email, 150)
+        && isNonEmptyString(data.grantedBy, 128)
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['adminUid', 'adminEmail', 'action', 'target', 'details', 'createdAt'])
+        && data.adminUid == request.auth.uid
+        && isNonEmptyString(data.adminEmail, 150)
+        && isNonEmptyString(data.action, 120)
+        && isNonEmptyString(data.target, 120)
+        && isOptionalString(data, 'details', 500)
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidErrorLog(data) {
+      return data.keys().hasAll(['userId', 'category', 'severity', 'message', 'createdAtMillis', 'createdAt'])
+        && data.userId == request.auth.uid
+        && isNonEmptyString(data.category, 40)
+        && data.severity in ['INFO', 'WARN', 'ERROR']
+        && isNonEmptyString(data.message, 300)
+        && isOptionalString(data, 'appVersion', 40)
+        && data.createdAtMillis is int && data.createdAtMillis >= 0
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUserCreate(request.resource.data, userId);
+      allow update: if (isOwner(userId) && isValidUserOwnerUpdate(request.resource.data, resource.data))
+        || (isAdmin() && isValidUserAdminUpdate(request.resource.data, resource.data));
+      allow delete: if isOwner(userId) || isAdmin();
+
+      match /appConfigs/{configId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidAppConfig(request.resource.data, userId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /senderRules/{senderId} {
+        allow get, list, delete: if isOwner(userId) || isAdmin();
+        allow create, update: if false;
+      }
+
+      match /replyLogs/{logId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidReplyLog(request.resource.data, userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    match /appConfig/global {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidGlobalConfig(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /appSettings/{settingId} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidAppSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidAdminDoc(request.resource.data, uid);
+      allow delete: if isAdmin();
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidAuditLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /adminErrorLogs/{logId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isAuthenticated() && isValidErrorLog(request.resource.data);
+      allow update: if false;
+    }
+  }
+}
